@@ -1322,3 +1322,92 @@ def test_duration_forecasts_use_only_the_same_organizers_workspace():
         assert statistics_services['estimate'](target.matches[0])['count']==0
         db.session.add(Owner(tournament_id=target.id,user_id=user.id));db.session.commit();db.session.expire_all()
         assert statistics_services['estimate'](target.matches[0])['suggested']==40
+
+
+def test_break_windows_cover_full_matches_boundaries_parallel_courts_and_overrides():
+    from datetime import datetime
+    from types import SimpleNamespace
+    from timetable import build_timetable,normalise_breaks
+    cfg=dict(schedule_start='2030-05-01T12:55',match_minutes=25,schedule_breaks=[dict(start='2030-05-01T13:00',end='2030-05-01T14:00')])
+    a=SimpleNamespace(id=1,order_index=1,court_number=1,player1_id=1,player2_id=2,winner_id=None,bracket='group_1',md={})
+    b=SimpleNamespace(id=2,order_index=2,court_number=2,player1_id=3,player2_id=4,winner_id=None,bracket='group_1',md={})
+    def build(now='2030-05-01T12:00',duration=None,planned=False):return build_timetable(SimpleNamespace(system='round_robin'),[a,b],cfg,lambda m:m.md,lambda m:None,datetime.fromisoformat(now),duration_for=duration,planned=planned)
+    assert all(s['start']==datetime(2030,5,1,14) for s in build().values())
+    assert all(s['start']==datetime(2030,5,1,14) for s in build(planned=True).values())
+    cfg['schedule_start']='2030-05-01T12:35'
+    assert build()[1]['end']==datetime(2030,5,1,13) # Exact fit is allowed.
+    cfg['schedule_start']='2030-05-01T12:36'
+    assert build()[1]['start']==datetime(2030,5,1,14)
+    cfg['schedule_start']='2030-05-01T12:45'
+    assert build(duration=lambda m:10)[1]['start']==datetime(2030,5,1,14) # Do not shrink the 25-min safety window.
+    cfg['schedule_start']='2030-05-01T12:30'
+    assert build(duration=lambda m:40)[1]['start']==datetime(2030,5,1,14) # Longer forecast also fits in full.
+    assert build(now='2030-05-01T13:15')[1]['start']==datetime(2030,5,1,14)
+    a.md['actual_start']='2030-05-01T13:15'
+    assert build(now='2030-05-01T13:15')[1]['start']==datetime(2030,5,1,13,15) # A real manual start is authoritative.
+    assert build(now='2030-05-01T13:15')[2]['start']==datetime(2030,5,1,14)
+    a.winner_id=1;a.md['actual_end']='2030-05-01T13:40'
+    assert build()[1]['end']==datetime(2030,5,1,13,40)
+    merged=normalise_breaks([dict(start='2030-05-01T13:30',end='2030-05-01T14:30'),dict(start='2030-05-01T13:00',end='2030-05-01T14:00')])
+    assert merged==[dict(start='2030-05-01T13:00:00',end='2030-05-01T14:30:00')]
+    a.winner_id=None;a.md={};cfg.update(schedule_start='2030-05-01T12:55',schedule_breaks=merged+[dict(start='2030-05-01T14:45',end='2030-05-01T15:00')])
+    assert build()[1]['start']==datetime(2030,5,1,15) # Not enough room between consecutive breaks.
+
+
+def test_breaks_save_live_updates_validation_backup_and_manual_admin_start(monkeypatch):
+    from datetime import datetime
+    from app import create_tournament,generate_structure,save_settings_dict,settings_for,meta_for,timetable_for,export_database_json,import_database_json
+    from werkzeug.datastructures import MultiDict
+    import app as module
+    import timetable
+    clock=datetime(2030,5,1,12,55)
+    monkeypatch.setattr(timetable,'local_now',lambda _:clock)
+    monkeypatch.setattr(module,'local_now',lambda _:clock)
+    admin=app.test_client()
+    with app.app_context():
+        u=User.query.filter_by(role='admin').first();uid,version=u.id,u.version
+        t=create_tournament('Break test',4,'round_robin',False,2);generate_structure(t);tid=t.id
+        cfg=settings_for(t);cfg.update(schedule_start='2030-05-01T12:55',match_minutes=25,public_enabled=True,public_token='break-test');save_settings_dict(t,cfg);db.session.commit()
+        mid=next(m.id for m in sorted(t.matches,key=lambda m:m.order_index) if m.player1_id and m.player2_id)
+        before={m.id:(m.order_index,m.court_number,m.score_json,meta_for(m)) for m in t.matches}
+    with admin.session_transaction() as sess:sess.update(uid=uid,version=version)
+    token=csrf(admin,'/');path=f'/tournament/{tid}/breaks';guest=app.test_client();initial=guest.get('/updates/break-test').json
+    assert admin.post(path,data={'break_start':'2030-05-01T13:00','break_end':'2030-05-01T14:00'}).status_code==400
+    saved=admin.post(path,data={'break_start':'2030-05-01T13:00','break_end':'2030-05-01T14:00','csrf_token':token},headers={'X-Tournament-Action':'1'})
+    assert saved.status_code==200 and saved.json['ok']
+    delta=guest.get('/updates/break-test?cursor='+initial['cursor']).json
+    assert 'Przerwa' in delta['entities']['schedule-breaks'] and '13:00–14:00' in delta['entities']['schedule-breaks']
+    assert '14:00' in delta['entities']['match:'+str(mid)]
+    assert 'Przerwa' in guest.get('/players/break-test?display=1').text
+    with app.app_context():
+        t=db.session.get(Tournament,tid);breaks=settings_for(t)['schedule_breaks']
+        assert before=={m.id:(m.order_index,m.court_number,m.score_json,meta_for(m)) for m in t.matches}
+        assert timetable_for(t,list(t.matches))[mid]['start']==datetime(2030,5,1,14)
+        clone=import_database_json(export_database_json(t));assert settings_for(clone)['schedule_breaks']==breaks
+    for data in [dict(break_start='2030-05-01T14:00',break_end='2030-05-01T13:00'),dict(break_start='bad',break_end='bad'),dict(break_start='2030-05-01T13:00'),dict(break_start='2030-05-01T13:00+02:00',break_end='2030-05-01T14:00+02:00')]:
+        r=admin.post(path,data={**data,'csrf_token':token},headers={'X-Tournament-Action':'1'});assert r.status_code==422 and not r.json['ok']
+    too_many=MultiDict([('csrf_token',token)]+[item for _ in range(21) for item in [('break_start','2030-05-01T13:00'),('break_end','2030-05-01T14:00')]])
+    assert admin.post(path,data=too_many,headers={'X-Tournament-Action':'1'}).status_code==422
+    with app.app_context():assert settings_for(db.session.get(Tournament,tid))['schedule_breaks']==breaks
+    # An organiser's deliberate start is allowed even though it cannot fit before the break.
+    assert admin.post(f'/match/{mid}/timing',data={'action':'start','csrf_token':token}).status_code==302
+    with app.app_context():assert meta_for(db.session.get(Match,mid))['actual_start']=='2030-05-01T12:55:00'
+    assert admin.post(path,data={'csrf_token':token},headers={'X-Tournament-Action':'1'}).json['ok']
+    removed=guest.get('/updates/break-test?cursor='+delta['cursor']).json
+    assert 'hidden' in removed['entities']['schedule-breaks']
+
+
+def test_referee_can_deliberately_start_during_a_scheduled_break(monkeypatch):
+    from datetime import datetime
+    import referees
+    from app import settings_for,save_settings_dict,meta_for
+    admin,atok,tid,mid,code=referee_fixture()
+    monkeypatch.setattr(referees,'local_now',lambda _:datetime(2030,5,1,13,15))
+    with app.app_context():
+        t=db.session.get(Tournament,tid);cfg=settings_for(t);cfg['schedule_breaks']=[dict(start='2030-05-01T13:00',end='2030-05-01T14:00')];save_settings_dict(t,cfg);db.session.commit()
+    client=app.test_client();token=csrf(client,f'/referee/{mid}')
+    assert client.post(f'/referee/{mid}/access',data={'code':code,'csrf_token':token},environ_overrides={'REMOTE_ADDR':'198.51.100.191'}).status_code==302
+    state=client.get(f'/referee/{mid}/state').json
+    started=client.post(f'/referee/{mid}/action',json={'action':'start','revision':state['revision']},headers={'X-CSRFToken':token})
+    assert started.status_code==200 and started.json['started']
+    with app.app_context():assert meta_for(db.session.get(Match,mid))['actual_start']=='2030-05-01T13:15:00'

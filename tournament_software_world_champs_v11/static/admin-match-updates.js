@@ -27,7 +27,7 @@
   document.addEventListener('submit', async e => {
     if(e.defaultPrevented)return;
     const form = e.target;
-    if (!form.matches('#matches form, #timetable form, #referees form, #appearance-form') || !/\/(?:match\/\d+\/(?:result|timing|referee-assignment|referee-reset)|tournament\/\d+\/(?:schedule|timetable|referees|appearance))$/.test(new URL(form.action).pathname)) return;
+    if (!form.matches('#matches form, #timetable form, #referees form, #appearance-form') || !/\/(?:match\/\d+\/(?:result|timing|referee-assignment|referee-reset)|tournament\/\d+\/(?:schedule|timetable|breaks|referees|appearance))$/.test(new URL(form.action).pathname)) return;
     e.preventDefault();
     if (saving) { inform(T('Trwa zapisywanie poprzedniego meczu. Poczekaj chwilę.')); return; }
     saving = true;

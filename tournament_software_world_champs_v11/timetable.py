@@ -16,6 +16,38 @@ def parse_time(value):
     return value
 
 
+def normalise_breaks(rows):
+    """Validate local break windows and coalesce touching/overlapping intervals."""
+    if not isinstance(rows, list) or len(rows) > 20:
+        raise ValueError('Invalid break list')
+    windows = []
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError('Invalid break')
+        start, end = parse_time(row.get('start')), parse_time(row.get('end'))
+        if start is None and end is None:
+            continue
+        if start is None or end is None or end <= start:
+            raise ValueError('Invalid break times')
+        windows.append((start, end))
+    merged = []
+    for start, end in sorted(windows):
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(end, merged[-1][1]))
+        else:
+            merged.append((start, end))
+    return [dict(start=start.isoformat(), end=end.isoformat()) for start, end in merged]
+
+
+def after_breaks(begin, duration, windows):
+    if duration <= timedelta():
+        return begin
+    for start, end in windows:
+        if begin < end and begin + duration > start:
+            begin = end
+    return begin
+
+
 def build_timetable(tournament, matches, settings, meta_for, closing_match_kind, now=None,
                     duration_for=None, planned=False):
     start = parse_time(settings.get('schedule_start'))
@@ -23,6 +55,8 @@ def build_timetable(tournament, matches, settings, meta_for, closing_match_kind,
         return {}
     now = now or local_now(settings)
     default_minutes = int(settings.get('match_minutes', 30))
+    breaks = [(parse_time(row['start']), parse_time(row['end']))
+              for row in normalise_breaks(settings.get('schedule_breaks', []))]
     courts, players, ends, result = {}, {}, {}, {}
     busy_courts, busy_players = {}, {}
     keyed = {meta_for(m).get('key'): m for m in matches if meta_for(m).get('key')}
@@ -74,6 +108,8 @@ def build_timetable(tournament, matches, settings, meta_for, closing_match_kind,
             # Keep the published plan independent of results and the ticking clock.
             # Manual start floors and structural BYEs are still part of the plan.
             begin = max(floor, manual or start)
+            if not bye:
+                begin = after_breaks(begin, max(duration, timedelta(minutes=default_minutes)), breaks)
             end = begin + (timedelta() if bye else duration)
             state = 'Wolny los' if bye else 'Oczekuje'
         elif m.winner_id:
@@ -88,6 +124,7 @@ def build_timetable(tournament, matches, settings, meta_for, closing_match_kind,
         else:
             begin = max([floor, manual or start, now, busy_courts.get(m.court_number, start)] +
                         [busy_players.get(pid, start) for pid in (m.player1_id, m.player2_id) if pid])
+            begin = after_breaks(begin, max(duration, timedelta(minutes=default_minutes)), breaks)
             end = begin + duration
             state = 'Oczekuje'
         ends[m.id] = end

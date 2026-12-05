@@ -5,7 +5,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 import json, math, os, io, itertools, uuid
 from collections import defaultdict
 from datetime import datetime
-from timetable import build_timetable, local_now, parse_time, format_time
+from timetable import build_timetable, local_now, parse_time, format_time, normalise_breaks
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from openpyxl import Workbook, load_workbook
 from reportlab.lib.pagesizes import A3, A4, landscape
@@ -1755,6 +1755,8 @@ def import_database_json(payload):
     if not 2<=int(td['player_count'])<=256 or not 1<=int(td['court_count'])<=64 or len(raw.get('players',[]))>256 or len(raw.get('matches',[]))>40000:
         raise ValueError('Invalid tournament size.')
     imported_config=json.loads(td.get('settings_json','{}'))
+    imported_config['schedule_breaks']=normalise_breaks(imported_config.get('schedule_breaks',[]))
+    td['settings_json']=json.dumps(imported_config,ensure_ascii=False)
     if not 1<=int(imported_config.get('group_count',2))<=16 or not 1<=int(imported_config.get('qualifiers_per_group',2))<=256 or not 0<=int(imported_config.get('best_next_place_qualifiers',0))<=256:raise ValueError('Invalid group settings.')
     t = Tournament(name=td['name'], player_count=td['player_count'], system=td['system'], consolation=td['consolation'], court_count=td['court_count'], settings_json=td.get('settings_json', '{}'))
     imported_settings = settings_for(t)
@@ -2864,6 +2866,25 @@ def save_timetable(tournament_id):
     db.session.commit()
     flash('Zapisano timetable. Godziny oczekujących meczów przeliczają się automatycznie.')
     return redirect(url_for('tournament_view', tournament_id=t.id) + '#timetable')
+
+
+@app.route('/tournament/<int:tournament_id>/breaks', methods=['POST'])
+def save_breaks(tournament_id):
+    t = Tournament.query.get_or_404(tournament_id)
+    starts, ends = request.form.getlist('break_start'), request.form.getlist('break_end')
+    try:
+        if len(starts) != len(ends):
+            raise ValueError('Incomplete break')
+        breaks = normalise_breaks([dict(start=start,end=end) for start,end in zip(starts,ends)])
+    except (ValueError,TypeError):
+        flash('Sprawdź przerwy: podaj początek i późniejszy koniec każdej przerwy (maksymalnie 20).')
+        return redirect(url_for('tournament_view',tournament_id=t.id)+'#timetable')
+    st = settings_for(t)
+    st['schedule_breaks'] = breaks
+    save_settings_dict(t,st)
+    db.session.commit()
+    flash('Zapisano przerwy. Harmonogram został przeliczony.')
+    return redirect(url_for('tournament_view',tournament_id=t.id)+'#timetable')
 
 
 @app.route('/match/<int:match_id>/timing', methods=['POST'])

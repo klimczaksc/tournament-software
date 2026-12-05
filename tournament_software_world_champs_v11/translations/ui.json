@@ -3700,5 +3700,65 @@
     "en": "Estimated: approx.",
     "de": "Prognose: ca.",
     "fr": "Estimation : vers"
+  },
+  "Przerwy w turnieju": {
+    "pl": "Przerwy w turnieju",
+    "en": "Tournament breaks",
+    "de": "Turnierpausen",
+    "fr": "Pauses du tournoi"
+  },
+  "Przerwy dotyczą wszystkich kortów. Mecz musi zmieścić się przed przerwą: uwzględniamy ustawione minuty na mecz lub dłuższą prognozę. Ręczny „Start teraz” pozostaje dostępny.": {
+    "pl": "Przerwy dotyczą wszystkich kortów. Mecz musi zmieścić się przed przerwą: uwzględniamy ustawione minuty na mecz lub dłuższą prognozę. Ręczny „Start teraz” pozostaje dostępny.",
+    "en": "Breaks apply to all courts. A match must fit before the break, using the configured match duration or a longer forecast. Manual Start now remains available.",
+    "de": "Pausen gelten für alle Plätze. Vor der Pause muss die eingestellte Spieldauer oder eine längere Prognose passen. Manuelles Jetzt starten bleibt verfügbar.",
+    "fr": "Les pauses concernent tous les terrains. Le match doit tenir avant la pause, selon la durée réglée ou une prévision plus longue. Le démarrage manuel reste possible."
+  },
+  "Początek przerwy": {
+    "pl": "Początek przerwy",
+    "en": "Break start",
+    "de": "Pausenbeginn",
+    "fr": "Début de la pause"
+  },
+  "Koniec przerwy": {
+    "pl": "Koniec przerwy",
+    "en": "Break end",
+    "de": "Pausenende",
+    "fr": "Fin de la pause"
+  },
+  "Usuń przerwę": {
+    "pl": "Usuń przerwę",
+    "en": "Remove break",
+    "de": "Pause entfernen",
+    "fr": "Supprimer la pause"
+  },
+  "Dodaj przerwę": {
+    "pl": "Dodaj przerwę",
+    "en": "Add break",
+    "de": "Pause hinzufügen",
+    "fr": "Ajouter une pause"
+  },
+  "Zapisz przerwy": {
+    "pl": "Zapisz przerwy",
+    "en": "Save breaks",
+    "de": "Pausen speichern",
+    "fr": "Enregistrer les pauses"
+  },
+  "Przerwa": {
+    "pl": "Przerwa",
+    "en": "Break",
+    "de": "Pause",
+    "fr": "Pause"
+  },
+  "Sprawdź przerwy: podaj początek i późniejszy koniec każdej przerwy (maksymalnie 20).": {
+    "pl": "Sprawdź przerwy: podaj początek i późniejszy koniec każdej przerwy (maksymalnie 20).",
+    "en": "Check breaks: enter a start and a later end for each break (maximum 20).",
+    "de": "Pausen prüfen: Beginn und späteres Ende jeder Pause eingeben (maximal 20).",
+    "fr": "Vérifiez les pauses : saisissez un début et une fin ultérieure pour chaque pause (20 maximum)."
+  },
+  "Zapisano przerwy. Harmonogram został przeliczony.": {
+    "pl": "Zapisano przerwy. Harmonogram został przeliczony.",
+    "en": "Breaks saved. Schedule recalculated.",
+    "de": "Pausen gespeichert. Spielplan neu berechnet.",
+    "fr": "Pauses enregistrées. Planning recalculé."
   }
 }

@@ -123,6 +123,18 @@
 </form><p class="small muted"><span data-ui-key="Ustaw datę i godzinę rozpoczęcia. Pusta data wyłącza godziny. Prognoza uwzględnia liczbę kortów, dostępność zawodników i wcześniejsze rundy. Mecz o 3. miejsce oraz finał pozostają na końcu.">{{ _('Ustaw datę i godzinę rozpoczęcia. Pusta data wyłącza godziny. Prognoza uwzględnia liczbę kortów, dostępność zawodników i wcześniejsze rundy. Mecz o 3. miejsce oraz finał pozostają na końcu.') }}</span></p>
 <p class="small muted"><span data-ui-key="Klikaj „Start teraz” przy rozpoczęciu meczu. Zapisanie pierwszego rozstrzygającego wyniku zapisuje rzeczywisty koniec i przelicza pozostałe mecze; korekta wyniku zachowuje ten czas. Jeśli wpisujesz wynik później lub uzupełniasz stary turniej, popraw czas końca ręcznie. Ręczny planowany start jest najwcześniejszą godziną — zależności mogą ją przesunąć. Trwający mecz po przekroczeniu">{{ _('Klikaj „Start teraz” przy rozpoczęciu meczu. Zapisanie pierwszego rozstrzygającego wyniku zapisuje rzeczywisty koniec i przelicza pozostałe mecze; korekta wyniku zachowuje ten czas. Jeśli wpisujesz wynik później lub uzupełniasz stary turniej, popraw czas końca ręcznie. Ręczny planowany start jest najwcześniejszą godziną — zależności mogą ją przesunąć. Trwający mecz po przekroczeniu') }}</span> {{ settings.get('match_minutes',30) }} <span data-ui-key="minut nadal zajmuje kort aż do zapisania wyniku.">{{ _('minut nadal zajmuje kort aż do zapisania wyniku.') }}</span></p>
 <p class="small muted"><span data-ui-key="Ta sama kolejka opisuje bazowy układ równoległy; aktualne godziny mogą się różnić wskutek opóźnień. Zmiana liczby kortów jest dostępna poniżej.">{{ _('Ta sama kolejka opisuje bazowy układ równoległy; aktualne godziny mogą się różnić wskutek opóźnień. Zmiana liczby kortów jest dostępna poniżej.') }}</span></p>
+<div data-event-key="break-editor" class="mt">
+<h3>{{ _('Przerwy w turnieju') }}</h3>
+<p class="small muted">{{ _('Przerwy dotyczą wszystkich kortów. Mecz musi zmieścić się przed przerwą: uwzględniamy ustawione minuty na mecz lub dłuższą prognozę. Ręczny „Start teraz” pozostaje dostępny.') }}</p>
+<form method="post" action="{{ url_for('save_breaks',tournament_id=tournament.id) }}" id="breaks-form">
+<div data-break-rows>
+{% for pause in settings.get('schedule_breaks',[]) %}
+<div class="break-row"><label>{{ _('Początek przerwy') }}<input type="datetime-local" name="break_start" required value="{{ pause.start[:16] }}"></label><label>{{ _('Koniec przerwy') }}<input type="datetime-local" name="break_end" required value="{{ pause.end[:16] }}"></label><button type="button" class="btn-secondary" data-break-remove>{{ _('Usuń przerwę') }}</button></div>
+{% endfor %}
+</div>
+<template id="break-row-template"><div class="break-row"><label>{{ _('Początek przerwy') }}<input type="datetime-local" name="break_start" required></label><label>{{ _('Koniec przerwy') }}<input type="datetime-local" name="break_end" required></label><button type="button" class="btn-secondary" data-break-remove>{{ _('Usuń przerwę') }}</button></div></template>
+<div class="row mt"><button type="button" class="btn-secondary" data-break-add>{{ _('Dodaj przerwę') }}</button><button>{{ _('Zapisz przerwy') }}</button></div>
+</form></div>
 </div></details>
 <style>.timing-fields{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.timing-fields label,#timetable label{display:flex;flex-direction:column;gap:5px}.timing-fields input{max-width:230px}</style>
 
@@ -240,4 +252,7 @@ window.addEventListener('load',drawBracketConnectors);window.addEventListener('r
 <script src="{{ url_for('static', filename='admin-match-updates.js') }}" defer></script>
 <div id="tournament-events" data-url="{{ url_for('public_event_updates',token=settings.public_token) if public_view else url_for('tournament_event_updates',tournament_id=tournament.id) }}" data-public="{{ '1' if public_view or not is_admin else '0' }}" hidden></div>
 <script src="{{ url_for('static',filename='tournament-events.js') }}" defer></script>
+
+<style>.break-row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px}.break-row input{max-width:100%;box-sizing:border-box}@media(max-width:650px){.break-row label{flex:1 1 200px;min-width:0}.break-row input{width:100%}}</style>
+<script src="{{ url_for('static',filename='schedule-breaks.js') }}" defer></script>
 {% endblock %}
