@@ -62,11 +62,26 @@ def configure_online(app, db, Tournament, Match, Phase, settings_for, save_setti
 
     @app.after_request
     def headers(response):
+        # Only successfully rendered, published spectator pages may be framed.
+        # Keep login, admin, referee, API and error responses protected as before.
+        public_frame = (
+            request.endpoint in {'public_tournament', 'public_short'}
+            and getattr(g, 'public_view', False)
+            and request.method in {'GET', 'HEAD'}
+            and response.status_code == 200
+        )
+        frame_ancestors = (
+            "'self' https://footbag.org.pl https://www.footbag.org.pl"
+            if public_frame else "'none'"
+        )
         response.headers['X-Content-Type-Options'] = 'nosniff'
-        response.headers['X-Frame-Options'] = 'DENY'
+        if public_frame:
+            response.headers.pop('X-Frame-Options', None)
+        else:
+            response.headers['X-Frame-Options'] = 'DENY'
         response.headers['Referrer-Policy'] = 'same-origin'
         response.headers['Cache-Control'] = 'no-store'
-        response.headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        response.headers['Content-Security-Policy'] = f"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors {frame_ancestors}; base-uri 'self'; form-action 'self'"
         return response
 
     @app.route('/health')
