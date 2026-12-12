@@ -391,8 +391,8 @@ def test_live_timetable_parallel_courts_delay_manual_floor_and_dependencies():
     assert slots[2]['start']==now # Another court can start independently.
     assert slots[3]['start']==slots[1]['end']
     assert slots[4]['start']>=slots[1]['end'] and slots[4]['start']>=slots[2]['end']
-    assert slots[5]['start']>=max(slots[i]['end'] for i in (1,2,3,4))
-    assert slots[6]['start']>=slots[5]['end']
+    assert slots[5]['start']==slots[3]['end'] # Only its own court must be free.
+    assert slots[6]['start']==slots[4]['end'] # Bronze on another court is no barrier.
     # A real finish releases the court. The other court keeps its own allocation.
     a.winner_id=1;a.notes=__import__('json').dumps({'key':'a','actual_start':'2030-05-01T10:00','actual_end':'2030-05-01T10:45'})
     c.notes=__import__('json').dumps({'key':'c','manual_start':'2030-05-01T11:30'})
@@ -1235,8 +1235,8 @@ def test_live_forecasts_keep_plan_and_respect_courts_players_manual_times_and_cl
     assert later[3]['start']==datetime(2030,5,1,10,46)
     assert later[3]['planned_start']==slots[3]['planned_start']
     assert later[4]['start']>=max(later[1]['end'],later[2]['end'])
-    assert later[5]['start']>=max(later[i]['end'] for i in (1,2,3,4))
-    assert later[6]['start']>=later[5]['end']
+    assert later[5]['start']==later[3]['end']
+    assert later[6]['start']==later[4]['end']
     a.winner_id=1;a.meta['actual_end']='2030-05-01T10:50'
     finished=build(datetime(2030,5,1,10,50))
     assert finished[3]['start']==datetime(2030,5,1,10,50)

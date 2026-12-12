@@ -96,12 +96,14 @@ def build_timetable(tournament, matches, settings, meta_for, closing_match_kind,
         if tournament.system == 'group_knockout' and not m.bracket.startswith('group_'):
             floor = max(floor, group_end)
         batch = md.get('schedule_batch') if not m.bracket.startswith('group_') else None
-        if batch is not None:
+        if batch is not None and (planned or not closing_match_kind(m)):
             # Preserve the inter-round rest wave even on an otherwise idle court.
             if batch not in batch_floors:
                 batch_floors[batch] = max([start] + list(ends.values()))
             floor = max(floor, batch_floors[batch])
-        if closing_match_kind(m):
+        # Keep closing matches last in the published plan, but unrelated
+        # placement matches must not impose a live start barrier.
+        if planned and closing_match_kind(m):
             floor = max(floor, previous_end)
         bye = bool(m.winner_id and not (m.player1_id and m.player2_id))
         if planned:

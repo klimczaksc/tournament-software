@@ -2916,9 +2916,6 @@ def save_match_timing(match_id):
             else:
                 md.pop(key, None)
     if md.get('actual_start') and not m.winner_id:
-        closing = closing_match_kind(m)
-        if closing and any(other.id != m.id and not other.winner_id and not (closing == 'bronze' and closing_match_kind(other) == 'final') for other in m.tournament.matches):
-            abort(400, 'Najpierw zakończ wcześniejsze mecze. Mecz o 3. miejsce jest przed finałem.')
         if not m.player1_id or not m.player2_id or (m.tournament.system == 'group_knockout' and not m.bracket.startswith('group_') and not group_stage_complete(m.tournament_id)):
             abort(400, 'Mecz nie jest gotowy do rozpoczęcia.')
         if any(other.id != m.id and not other.winner_id and meta_for(other).get('actual_start') and
