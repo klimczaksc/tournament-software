@@ -139,6 +139,13 @@
 <style>.timing-fields{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.timing-fields label,#timetable label{display:flex;flex-direction:column;gap:5px}.timing-fields input{max-width:230px}</style>
 
 <details class="section" id="matches" open><summary><span data-ui-key="Matches">{{ _('Matches') }}</span></summary><div class="section-body card">
+  <style>
+    #matches .match-card[data-event-complete="1"]{
+      background:var(--panel2);
+      background:color-mix(in srgb,var(--surface) 82%,#87909b 18%);
+      filter:grayscale(.85);
+    }
+  </style>
   <div class="row between mb"><div class="small muted"><span data-ui-key="Mecze głównej drabinki i consolation są przeplatane. Ta sama kolejka oznacza mecze równoległe na różnych boiskach. Przedostatni jest mecz o 3. miejsce, ostatni finał.">{{ _('Mecze głównej drabinki i consolation są przeplatane. Ta sama kolejka oznacza mecze równoległe na różnych boiskach. Przedostatni jest mecz o 3. miejsce, ostatni finał.') }}</span></div><form method="post" action="/tournament/{{ tournament.id }}/schedule" class="row"><label><span data-ui-key="Courts">{{ _('Courts') }}</span> <input type="number" min="1" name="court_count" value="{{ tournament.court_count }}" style="width:80px"></label><button type="submit"><span data-ui-key="Recalculate courts">{{ _('Recalculate courts') }}</span></button><button type="submit" name="reorder" value="1"><span data-ui-key="Zastosuj przeplataną kolejność">{{ _('Zastosuj przeplataną kolejność') }}</span></button></form></div>
   {% if tournament.system == 'group_knockout' and matches and not groups_complete %}<div class="qualification-note mb"><strong><span data-ui-key="Group Stage in progress.">{{ _('Group Stage in progress.') }}</span></strong> <span data-ui-key="Championship and placement remain locked until every group match has a result.">{{ _('Championship and placement remain locked until every group match has a result.') }}</span></div>{% endif %}
 <span id="refresh-status" class="pill" role="status"><span data-ui-key="Automatyczny odbiór wyników sędziów">{{ _('Automatyczny odbiór wyników sędziów') }}</span></span>
