@@ -64,7 +64,18 @@
     </form>
   </div>
   <div class="card"><h2><span data-ui-key="Phase Rules">{{ _('Phase Rules') }}</span></h2>
-    {% for ph in tournament.phases %}<form method="post" action="/phase/{{ ph.id }}/rules" class="row mb"><strong style="min-width:190px">{{ (ph.name)|tr }}</strong><label><span data-ui-key="Best of">{{ _('Best of') }}</span> <select name="best_of"><option {% if ph.best_of==3 %}selected{% endif %}>3</option><option {% if ph.best_of==5 %}selected{% endif %}>5</option></select></label><label><span data-ui-key="Race to">{{ _('Race to') }}</span> <select name="points_to"><option {% if ph.points_to==15 %}selected{% endif %}>15</option><option {% if ph.points_to==21 %}selected{% endif %}>21</option></select></label><button type="submit"><span data-ui-key="Save">{{ _('Save') }}</span></button></form>{% endfor %}
+    {% macro rules_row(prefix, label, best_of, points_to) %}
+    <div class="row mb"><strong style="min-width:190px">{{ label|tr }}</strong><label><span data-ui-key="Sety do wygrania">{{ _('Sety do wygrania') }}</span><select name="{{ prefix }}_best_of">{% for bo in [1,3,5,7,9] %}<option value="{{ bo }}" {% if best_of==bo %}selected{% endif %}>{{ bo // 2 + 1 }}</option>{% endfor %}</select></label><label><span data-ui-key="Race to">{{ _('Race to') }}</span><input type="number" name="{{ prefix }}_points_to" value="{{ points_to }}" min="1" max="99" required style="width:90px"></label></div>
+    {% endmacro %}
+    <form id="phase-rules-form" method="post" action="{{ url_for('update_tournament_rules',tournament_id=tournament.id) }}">
+      {% for ph in tournament.phases if ph.phase_type != 'final' %}<input type="hidden" name="phase_id" value="{{ ph.id }}">{{ rules_row('phase_' ~ ph.id, ph.name, ph.best_of, ph.points_to) }}{% endfor %}
+      {% if tournament.system in ['group_knockout','single_elimination','double_elimination'] %}
+        {% set final_phase = tournament.phases|selectattr('phase_type','equalto','final')|first %}
+        {% set base_phase = final_phase if final_phase else tournament.phases|selectattr('phase_type','equalto','main')|first %}
+        {{ rules_row('final', 'Final', base_phase.best_of if base_phase else 5, base_phase.points_to if base_phase else 21) }}
+      {% endif %}
+      <button type="submit"><span data-ui-key="Save">{{ _('Save') }}</span></button>
+    </form>
     <div class="small muted"><span data-ui-key="Win-by-two / deuce scores are accepted.">{{ _('Win-by-two / deuce scores are accepted.') }}</span></div>
     <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
     <h3><span data-ui-key="Tournament logo">{{ _('Tournament logo') }}</span></h3><div class="small muted mb"><span data-ui-key="Shown as a large, subtle fixed watermark behind the tournament view and as a small logo in the bottom-right corner of PDFs.">{{ _('Shown as a large, subtle fixed watermark behind the tournament view and as a small logo in the bottom-right corner of PDFs.') }}</span></div>

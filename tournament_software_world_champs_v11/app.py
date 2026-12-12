@@ -6,6 +6,7 @@ import json, math, os, io, itertools, uuid
 from collections import defaultdict
 from datetime import datetime
 from timetable import build_timetable, local_now, parse_time, format_time, normalise_breaks
+from phase_rules import ensure_final_phase, configure_phase_rules
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from openpyxl import Workbook, load_workbook
 from reportlab.lib.pagesizes import A3, A4, landscape
@@ -187,6 +188,8 @@ def create_default_phases(t: Tournament):
             Phase(name='Swiss', phase_type='swiss', order_index=1, best_of=3, points_to=21),
             Phase(name='Placement', phase_type='placement', order_index=2, best_of=5, points_to=21),
         ]
+    if t.system in ('group_knockout', 'single_elimination'):
+        phases.append(Phase(name='Final', phase_type='final', order_index=len(phases)+1, best_of=5, points_to=21))
     for ph in phases:
         t.phases.append(ph)
 
@@ -1148,8 +1151,8 @@ def generate_swiss(t: Tournament):
 
 def expected_phase_types(system):
     return {
-        'group_knockout': ['groups', 'main'],
-        'single_elimination': ['main'],
+        'group_knockout': ['groups', 'main', 'final'],
+        'single_elimination': ['main', 'final'],
         'double_elimination': ['main', 'losers', 'final'],
         'round_robin': ['groups'],
         'swiss': ['swiss', 'placement'],
@@ -1166,6 +1169,10 @@ def ensure_phases_for_system(t: Tournament):
     current_types = [p.phase_type for p in sorted(t.phases, key=lambda p: p.order_index)]
     expected = expected_phase_types(t.system)
     if current_types == expected:
+        return
+    if 'final' in expected and current_types == [kind for kind in expected if kind != 'final']:
+        ensure_final_phase(t, db, Phase, meta_for)
+        db.session.commit()
         return
     # Existing matches can point at obsolete phases, so clear them first.
     Match.query.filter_by(tournament_id=t.id).delete()
@@ -1214,6 +1221,8 @@ def generate_structure(t):
         generate_round_robin(t)
     else:
         generate_swiss(t)
+    ensure_final_phase(t, db, Phase, meta_for)
+    db.session.commit()
     if settings_for(t).get('referee_enabled'):
         referee_services['ensure'](t)
 
@@ -2632,16 +2641,6 @@ def update_knockout_pairing(tournament_id):
     return redirect(url_for('tournament_view', tournament_id=t.id) + '#knockout-pairing')
 
 
-@app.route('/phase/<int:phase_id>/rules', methods=['POST'])
-def update_phase_rules(phase_id):
-    phase = Phase.query.get_or_404(phase_id)
-    phase.best_of = int(request.form.get('best_of', phase.best_of))
-    phase.points_to = int(request.form.get('points_to', phase.points_to))
-    db.session.commit()
-    flash('Phase rules updated.')
-    return redirect(url_for('tournament_view', tournament_id=phase.tournament_id))
-
-
 def save_match_sets(m, sets):
     p1_sets = sum(1 for a, b in sets if a > b)
     p2_sets = sum(1 for a, b in sets if b > a)
@@ -3024,6 +3023,8 @@ app.extensions['referee_services']=referee_services
 
 from match_statistics import configure_statistics
 statistics_services = configure_statistics(app, db, Tournament, Match, settings_for, meta_for, app.extensions['referee_score'])
+
+configure_phase_rules(app, db, Tournament, Phase, meta_for)
 
 from event_updates import configure_event_updates
 configure_event_updates(app, db, Tournament, settings_for, tournament_view)

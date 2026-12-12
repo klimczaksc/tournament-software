@@ -3760,5 +3760,17 @@
     "en": "Breaks saved. Schedule recalculated.",
     "de": "Pausen gespeichert. Spielplan neu berechnet.",
     "fr": "Pauses enregistrées. Planning recalculé."
+  },
+  "Sety do wygrania": {
+    "pl": "Sety do wygrania",
+    "en": "Sets to win",
+    "de": "Gewinnsätze",
+    "fr": "Sets à gagner"
+  },
+  "Zapisano zasady wszystkich faz.": {
+    "pl": "Zapisano zasady wszystkich faz.",
+    "en": "Rules for all phases saved.",
+    "de": "Regeln für alle Phasen gespeichert.",
+    "fr": "Règles de toutes les phases enregistrées."
   }
 }
