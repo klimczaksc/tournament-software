@@ -198,7 +198,7 @@ def create_tournament(name, player_count, system, consolation, court_count):
     if not 2<=player_count<=256 or not 1<=court_count<=64 or system not in dict(POPULAR_SYSTEMS):
         raise ValueError('Invalid tournament size, courts or system.')
     t = Tournament(name=name, player_count=player_count, system=system, consolation=consolation, court_count=court_count)
-    save_settings_dict(t, {'qualifiers_per_group': 2, 'best_next_place_qualifiers': 0, 'group_count': 2, 'group_assignment_mode': 'auto', 'manual_groups': {}})
+    save_settings_dict(t, {'qualifiers_per_group': 2, 'best_next_place_qualifiers': 0, 'group_count': 2, 'group_assignment_mode': 'auto', 'manual_groups': {}, 'single_group_placement': 'pairs'})
     for i in range(1, player_count + 1):
         t.players.append(Player(name=f'Player {i}', seed=i))
     create_default_phases(t)
@@ -982,7 +982,6 @@ def generate_single_elimination(t: Tournament):
 
 
 def generate_group_knockout(t: Tournament):
-    clear_matches(t)
     players = sorted(t.players, key=lambda p: p.seed)
     group_phase = next(p for p in t.phases if p.phase_type == 'groups')
     knockout_phase = next(p for p in t.phases if p.phase_type == 'main')
@@ -1038,12 +1037,17 @@ def generate_group_knockout(t: Tournament):
             f'You cannot qualify {best_next_place_qualifiers} teams from that position.'
         )
     championship_field = group_count * qualifiers_per_group + best_next_place_qualifiers
+    direct_places = group_count == 1 and s.get('single_group_placement', 'bracket') == 'pairs'
+    if direct_places and championship_field < 2:
+        raise ValueError('Przy jednej grupie wybierz co najmniej 2 awansujących.')
     # The number of GROUPS does not need to be a power of two. What matters is
     # the size of each elimination/placement field. build_exact_bracket_any()
     # handles non-power-of-two fields with preliminary matches and byes.
     # Example: 13 teams / 3 groups / top 2 + two best 3rd-place teams =
     # 8-team Championship plus a 5-team Places 9-13 bracket.
 
+    # Validate the chosen format before replacing an existing structure.
+    clear_matches(t)
     order_idx = 0
     for gi, group_players in enumerate(groups, start=1):
         for rnd, pairs in enumerate(round_robin_pairings(group_players), start=1):
@@ -1093,7 +1097,15 @@ def generate_group_knockout(t: Tournament):
     # 3 groups -> 5/4/4): the five non-qualifiers form Places 9-13.
     # build_exact_bracket_any() then creates the required preliminary match /
     # byes and the loser of that preliminary match can finish 13th on court.
-    if t.consolation:
+    if t.consolation and direct_places:
+        # One table already orders all non-qualifiers. Adjacent places play
+        # their own final: 3 vs 4, 5 vs 6, etc., without a second mini-bracket.
+        for place in range(champ_size + 1, len(players), 2):
+            sources = [{'kind': 'group_pos', 'group': 'group_1', 'pos': pos}
+                       for pos in (place, place + 1)]
+            build_exact_bracket_any(t.id, knockout_phase.id, sources, place,
+                                    f'place_{place}', order_state, bracket='placement')
+    elif t.consolation:
         placement_sources = []
         max_group_size = max(len(g) for g in groups)
         for pos in range(qualifiers_per_group + 1, max_group_size + 1):
@@ -1693,6 +1705,20 @@ def placement_map(t):
         # must be resolved by additional placement matches.
         if len(terminal_losers) == 1:
             placements.setdefault(terminal_losers[0].loser_id, end_place)
+
+    # An odd last entrant has no opponent in adjacent-place finals. Their
+    # final group position is already definitive, so do not invent a BYE game.
+    cfg = settings_for(t)
+    if (t.system == 'group_knockout' and t.consolation
+            and int(cfg.get('group_count', 2)) == 1
+            and cfg.get('single_group_placement', 'bracket') == 'pairs'
+            and group_stage_complete(t.id)):
+        tables = compute_group_tables(t)
+        qualified = int(cfg.get('qualifiers_per_group', 2)) + int(cfg.get('best_next_place_qualifiers', 0))
+        if len(tables) == 1:
+            rows = tables[0][1]
+            if len(rows) > qualified and (len(rows) - qualified) % 2:
+                placements.setdefault(rows[-1]['player'].id, len(rows))
 
     # fallback for league / swiss
     if t.system in ('round_robin', 'swiss'):
@@ -2442,6 +2468,9 @@ def update_settings(tournament_id):
     group_count=int(request.form.get('group_count',current.get('group_count',2)))
     if not 1<=group_count<=16:abort(400)
     current['group_count']=group_count
+    single_mode = request.form.get('single_group_placement', current.get('single_group_placement', 'bracket'))
+    if single_mode not in ('pairs', 'bracket'):abort(400)
+    current['single_group_placement'] = single_mode
     mode = request.form.get('group_assignment_mode', current.get('group_assignment_mode', 'auto'))
     current['group_assignment_mode'] = mode if mode in ('auto', 'manual') else 'auto'
     pairing_mode = request.form.get('pairing_mode', current.get('pairing_mode', 'first_round_only'))

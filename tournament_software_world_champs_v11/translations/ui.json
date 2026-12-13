@@ -3796,5 +3796,35 @@
     "en": "Could not change the language. Please try again.",
     "de": "Die Sprache konnte nicht geändert werden. Bitte erneut versuchen.",
     "fr": "Impossible de changer la langue. Veuillez réessayer."
+  },
+  "Dalsze miejsca przy jednej grupie": {
+    "pl": "Dalsze miejsca przy jednej grupie",
+    "en": "Remaining places with one group",
+    "de": "Weitere Plätze bei einer Gruppe",
+    "fr": "Places restantes avec un seul groupe"
+  },
+  "Bezpośrednie mecze parami według tabeli": {
+    "pl": "Bezpośrednie mecze parami według tabeli",
+    "en": "Direct placement matches by group position",
+    "de": "Direkte Platzierungsspiele nach Gruppenplatz",
+    "fr": "Matchs de classement directs selon le rang du groupe"
+  },
+  "Wspólna drabinka dalszych miejsc": {
+    "pl": "Wspólna drabinka dalszych miejsc",
+    "en": "Shared placement bracket",
+    "de": "Gemeinsamer Platzierungsbaum",
+    "fr": "Tableau de classement commun"
+  },
+  "Przy jednej grupie wybierz co najmniej 2 awansujących.": {
+    "pl": "Przy jednej grupie wybierz co najmniej 2 awansujących.",
+    "en": "With one group, select at least 2 qualifiers.",
+    "de": "Bei einer Gruppe mindestens 2 Qualifikanten wählen.",
+    "fr": "Avec un seul groupe, sélectionnez au moins 2 qualifiés."
+  },
+  "Jedna grupa + 2 awansujących: miejsca 1–2 grają finał. Przy grze o wszystkie miejsca: 3–4 o brąz, 5–6 o 5. miejsce itd. Przy 4 awansujących najpierw półfinały. Opcja nie zmienia turniejów z kilkoma grupami.": {
+    "pl": "Jedna grupa + 2 awansujących: miejsca 1–2 grają finał. Przy grze o wszystkie miejsca: 3–4 o brąz, 5–6 o 5. miejsce itd. Przy 4 awansujących najpierw półfinały. Opcja nie zmienia turniejów z kilkoma grupami.",
+    "en": "One group + 2 qualifiers: places 1–2 play the final. With all places decided: 3–4 play for bronze, 5–6 for fifth, etc. With 4 qualifiers, semifinals come first. Multiple-group tournaments are unchanged.",
+    "de": "Eine Gruppe + 2 Qualifikanten: Plätze 1–2 spielen das Finale. Bei Ausspielen aller Plätze: 3–4 um Bronze, 5–6 um Platz 5 usw. Bei 4 Qualifikanten zuerst Halbfinals. Turniere mit mehreren Gruppen bleiben unverändert.",
+    "fr": "Un groupe + 2 qualifiés : les places 1–2 disputent la finale. Si toutes les places sont jouées : 3–4 pour le bronze, 5–6 pour la 5e place, etc. Avec 4 qualifiés, demi-finales d’abord. Les tournois à plusieurs groupes restent inchangés."
   }
 }
