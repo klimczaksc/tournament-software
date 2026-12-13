@@ -37,7 +37,7 @@ def configure_online(app, db, Tournament, Match, Phase, settings_for, save_setti
         if g.user and (not g.user.active or session.get('version') != g.user.version):
             session.clear()
             g.user = None
-        public = {'ui_catalog_script', 'set_language', 'register', 'login', 'setup', 'health', 'public_tournament', 'public_short', 'public_tournament_logo', 'static', 'referee_page', 'referee_access', 'referee_state', 'referee_action', 'public_live_scores', 'public_event_updates', 'match_statistics', 'match_statistics_data'}
+        public = {'ui_catalog_script', 'language_csrf', 'set_language', 'register', 'login', 'setup', 'health', 'public_tournament', 'public_short', 'public_tournament_logo', 'static', 'referee_page', 'referee_access', 'referee_state', 'referee_action', 'public_live_scores', 'public_event_updates', 'match_statistics', 'match_statistics_data'}
         if request.endpoint in public:
             return
         if not g.user:

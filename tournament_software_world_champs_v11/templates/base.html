@@ -42,9 +42,11 @@
   </style>
 <script>
 const csrfToken={{ csrf_token()|tojson }};
+let currentCsrfToken=csrfToken;
+window.updateCsrfToken=token=>{currentCsrfToken=token;document.querySelectorAll('input[name=csrf_token]').forEach(input=>{input.value=token;});};
 const originalFetch=window.fetch;
-window.fetch=(input,init={})=>{if(init.method && !['GET','HEAD'].includes(init.method.toUpperCase())){init.headers=new Headers(init.headers||{});init.headers.set('X-CSRFToken',csrfToken);}return originalFetch(input,init);};
-function protectForm(f){if(f.method.toLowerCase()==='post'&&!f.querySelector('[name=csrf_token]')){const x=document.createElement('input');x.type='hidden';x.name='csrf_token';x.value=csrfToken;f.appendChild(x);}}
+window.fetch=(input,init={})=>{if(init.method && !['GET','HEAD'].includes(init.method.toUpperCase())){init.headers=new Headers(init.headers||{});init.headers.set('X-CSRFToken',currentCsrfToken);}return originalFetch(input,init);};
+function protectForm(f){if(f.method.toLowerCase()==='post'){let x=f.querySelector('[name=csrf_token]');if(!x){x=document.createElement('input');x.type='hidden';x.name='csrf_token';f.appendChild(x);}x.value=currentCsrfToken;}}
 const originalSubmit=HTMLFormElement.prototype.submit;
 HTMLFormElement.prototype.submit=function(){protectForm(this);return originalSubmit.call(this);};
 document.addEventListener('DOMContentLoaded',()=>document.querySelectorAll('form').forEach(protectForm));

@@ -3790,5 +3790,11 @@
     "en": "Result entered manually",
     "de": "Ergebnis manuell eingetragen",
     "fr": "Résultat saisi manuellement"
+  },
+  "Nie udało się zmienić języka. Spróbuj ponownie.": {
+    "pl": "Nie udało się zmienić języka. Spróbuj ponownie.",
+    "en": "Could not change the language. Please try again.",
+    "de": "Die Sprache konnte nicht geändert werden. Bitte erneut versuchen.",
+    "fr": "Impossible de changer la langue. Veuillez réessayer."
   }
 }

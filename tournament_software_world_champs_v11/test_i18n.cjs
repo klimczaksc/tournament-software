@@ -22,3 +22,26 @@ test('Live language changes translate only marked UI, preserve names and dirty s
  assert.equal(w.location.href,'https://tournament.test/t/cup');
  w.TournamentI18n.setLanguage('de');assert.equal(w.document.querySelector('h2').textContent,'Nächste Spiele');assert.equal(old.querySelector('.player-name').textContent,'Final');
 });
+
+test('Language flags refresh expired CSRF and save in place without touching drafts',async t=>{
+ const dom=new JSDOM('<html lang="pl"><body><div id="tournament-language" data-language="pl"></div><nav><form class="language-flags" action="/language" method="post"><input name="csrf_token" value="expired"><input name="tournament_id" value="9"><button name="language" value="pl" aria-pressed="true">PL</button><button name="language" value="fr">FR</button></form></nav><h2 data-ui-key="Najbliższe mecze">Najbliższe mecze</h2><input name="score-draft" value="99"></body></html>',{url:'https://tournament.test/tournament/9',runScripts:'outside-only'});t.after(()=>dom.window.close());
+ const w=dom.window;w.UITranslations={catalog,patterns:[]};let calls=[],updated=null,refreshes=0;
+ w.updateCsrfToken=value=>{updated=value;};w.TournamentEvents={refresh:async()=>{refreshes++;}};
+ w.fetch=async(url,opts)=>{calls.push({url,opts});return {ok:true,json:async()=>url==='/language/csrf'?{csrf_token:'fresh-token'}:{ok:true,language:'fr'}};};w.eval(i18n);
+ const form=w.document.querySelector('form'),flag=w.document.querySelector('[value="fr"]');const event=new w.SubmitEvent('submit',{bubbles:true,cancelable:true,submitter:flag});assert.equal(form.dispatchEvent(event),false);await tick();await tick();
+ assert.equal(calls.length,2);assert.equal(calls[0].url,'/language/csrf');assert.equal(calls[0].opts.cache,'no-store');assert.equal(updated,'fresh-token');assert.equal(calls[1].opts.body.get('csrf_token'),'fresh-token');assert.equal(calls[1].opts.body.get('language'),'fr');assert.equal(calls[1].opts.body.get('tournament_id'),'9');assert.equal(refreshes,1);
+ assert.equal(w.document.documentElement.lang,'fr');assert.equal(w.document.querySelector('h2').textContent,'Prochains matchs');assert.equal(w.document.querySelector('[name="score-draft"]').value,'99');assert.equal(flag.disabled,false);assert.equal(w.location.pathname,'/tournament/9');
+});
+
+test('Failed language refresh leaves the current language and flags usable',async t=>{
+ const dom=new JSDOM('<html lang="pl"><body><nav><form class="language-flags" action="/language"><button value="fr">FR</button></form></nav></body></html>',{url:'https://tournament.test/',runScripts:'outside-only'});t.after(()=>dom.window.close());const w=dom.window;w.UITranslations={catalog,patterns:[]};let calls=0;w.fetch=async()=>{calls++;throw new Error('offline');};w.eval(i18n);
+ const form=w.document.querySelector('form'),button=w.document.querySelector('button');form.dispatchEvent(new w.SubmitEvent('submit',{bubbles:true,cancelable:true,submitter:button}));await tick();
+ assert.equal(calls,1);assert.equal(button.disabled,false);assert.equal(w.document.documentElement.lang,'pl');assert.match(w.document.querySelector('[role="status"]').textContent,/Nie udało/);
+});
+
+test('Fresh CSRF replaces both form tokens and the fetch header used by referee actions',async t=>{
+ const template=fs.readFileSync(__dirname+'/templates/base.html','utf8');const script=template.match(/<script>\s*(const csrfToken=[\s\S]*?)<\/script>/)[1].replace('{{ csrf_token()|tojson }}',JSON.stringify('expired-token'));
+ const dom=new JSDOM('<form method="post"><input name="csrf_token" value="expired-token"></form>',{url:'https://tournament.test/',runScripts:'outside-only'});t.after(()=>dom.window.close());const w=dom.window;w.Headers=Headers;let request=null;w.fetch=async(input,init)=>{request=init;return {ok:true};};w.eval(script);
+ w.updateCsrfToken('renewed');await w.fetch('/referee/1/action',{method:'POST',body:'{}'});
+ assert.equal(request.headers.get('X-CSRFToken'),'renewed');assert.equal(w.document.querySelector('input').value,'renewed');
+});

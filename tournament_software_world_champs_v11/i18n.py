@@ -4,7 +4,8 @@ import hashlib
 import re
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
-from flask import g, request, redirect, abort, url_for, Response, render_template
+from flask import g, request, redirect, abort, url_for, Response, render_template, jsonify
+from flask_wtf.csrf import generate_csrf
 
 LANGUAGES={'pl':'Polski','en':'English','de':'Deutsch','fr':'Français'}
 LOCALES={'pl':'pl-PL','en':'en-GB','de':'de-DE','fr':'fr-FR'}
@@ -89,6 +90,12 @@ def configure_i18n(app,db,Tournament,Match,Phase,settings_for,save_settings):
     def ui_catalog_script():
         return Response('window.UITranslations='+app.json.dumps(dict(catalog=CATALOG,patterns=PATTERNS))+';',mimetype='application/javascript')
 
+    @app.route('/language/csrf')
+    def language_csrf():
+        response=jsonify(csrf_token=generate_csrf())
+        response.headers['Cache-Control']='no-store'
+        return response
+
     @app.route('/language',methods=['POST'])
     def set_language():
         code=request.form.get('language')
@@ -100,13 +107,15 @@ def configure_i18n(app,db,Tournament,Match,Phase,settings_for,save_settings):
             if not t:abort(404)
             if not app.extensions['can_manage_tournament'](getattr(g,'user',None),t):abort(403)
             st=settings_for(t);st['language']=code;save_settings(t,st);db.session.commit()
+            if request.headers.get('X-Language-Action')=='1':
+                return jsonify(ok=True,language=code)
             return redirect(url_for('tournament_view',tournament_id=t.id))
         destination=request.form.get('next','/')
         parts=urlsplit(destination)
         decoded=unquote(destination)
         if any(ord(c)<32 for c in destination) or decoded.startswith('//') or '\\' in decoded or parts.scheme or parts.netloc or not destination.startswith('/') or destination.startswith('//') or '\\' in destination:
             destination='/'
-        response=redirect(destination)
+        response=jsonify(ok=True,language=code) if request.headers.get('X-Language-Action')=='1' else redirect(destination)
         response.set_cookie('ui_language',code,max_age=365*86400,httponly=True,samesite='Lax',secure=request.is_secure)
         return response
 
