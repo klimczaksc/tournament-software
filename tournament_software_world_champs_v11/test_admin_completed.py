@@ -84,3 +84,29 @@ def test_referee_confirmation_has_separate_origin_and_admin_live_layout(cup):
         assert md['result_source']=='referee' and md.get('actual_start')
     assert Lists(c.get(f'/tournament/{tid}').text).cards[f'match:{mid}']=='admin-completed'
     assert f'match:{mid}' in c.get(f'/tournament/{tid}/updates').json['layout']['completed']
+
+
+def test_long_open_panel_can_refresh_csrf_then_save_once_and_receive_live_layout(cup,monkeypatch):
+    import time
+    from itsdangerous import TimestampSigner
+    a,c,tid,mid=cup
+    clock=[int(time.time())]
+    monkeypatch.setattr(TimestampSigner,'get_timestamp',lambda self:clock[0])
+    stale=csrf(c);clock[0]+=3701
+    headers={'X-Tournament-Action':'1'}
+    payload={'set_1_p1':3,'set_1_p2':0,'csrf_token':stale}
+    rejected=c.post(f'/match/{mid}/result',data=payload,headers=headers)
+    assert rejected.status_code==400 and rejected.is_json
+    assert rejected.json['ok'] is False and rejected.json['messages']
+    with a.app.app_context():assert a.db.session.get(a.Match,mid).winner_id is None
+    fresh=c.get('/language/csrf').json['csrf_token']
+    assert fresh!=stale
+    saved=c.post(f'/match/{mid}/result',data={**payload,'csrf_token':fresh},headers={**headers,'X-CSRFToken':fresh})
+    assert saved.status_code==200 and saved.json['ok']
+    assert f'match:{mid}' in c.get(f'/tournament/{tid}/updates').json['layout']['completed']
+    with a.app.app_context():
+        match=a.db.session.get(a.Match,mid)
+        assert a.score_sets(match.score_json)==[[3,0]] and a.meta_for(match)['result_source']=='admin'
+    assert c.post(f'/match/{mid}/result',data=payload).mimetype=='text/html'
+    guest=a.app.test_client();denied=guest.post(f'/match/{mid}/result',data=payload,headers=headers)
+    assert denied.status_code==401 and denied.is_json and not denied.json['ok']

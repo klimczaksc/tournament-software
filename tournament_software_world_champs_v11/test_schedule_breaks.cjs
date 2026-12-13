@@ -5,7 +5,7 @@ test('Break editor adds/removes repeatable fields, marks drafts and saves in pla
  const w=dom.window,d=w.document,form=d.querySelector('form');let dirty=0,request,submitted;
  d.addEventListener('input',e=>{if(e.target.form===form)dirty++;});
  w.TournamentEvents={refresh:async opts=>{submitted=opts.submitted;}};
- w.fetch=async(url,opts)=>{request={url,opts};return {ok:true,json:async()=>({ok:true,messages:['Saved']})};};
+ w.fetch=async(url,opts)=>{if(url==='/language/csrf')return {ok:true,headers:{get:()=> 'application/json'},json:async()=>({csrf_token:'fresh'})};request={url,opts};return {ok:true,headers:{get:()=> 'application/json'},json:async()=>({ok:true,messages:['Saved']})};};
  for(const name of ['schedule-breaks.js','admin-match-updates.js'])w.eval(fs.readFileSync(__dirname+'/static/'+name,'utf8'));
  d.querySelector('[data-break-add]').click();d.querySelector('[data-break-add]').click();assert.equal(form.querySelector('[data-break-rows]').children.length,2);assert.equal(dirty,2);
  form.querySelector('[data-break-remove]').click();assert.equal(form.querySelector('[data-break-rows]').children.length,1);assert.equal(dirty,3);

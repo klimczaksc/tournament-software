@@ -108,6 +108,7 @@
     const response=await fetch(source.dataset.url+'?cursor='+encodeURIComponent(cursor),{cache:'no-store'});
     if(response.status===304){status(T('Połączono · brak nowych zmian'));return;}
     if(!response.ok)throw new Error(T('Brak aktualizacji — sprawdź połączenie i dostęp.'));
+    if(!(response.headers.get('Content-Type')||'').includes('application/json'))throw new Error(T('Brak aktualizacji — sprawdź połączenie i dostęp.'));
     const patch=await response.json();apply(patch);cursor=patch.cursor;
     status(T('Zaktualizowano ')+new Date().toLocaleTimeString(window.uiLocale||'pl-PL')+T(' · tylko zmienione mecze'));
    }catch(e){status(e.message,true);throw e;}

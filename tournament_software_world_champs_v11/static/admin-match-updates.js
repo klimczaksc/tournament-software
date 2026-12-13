@@ -10,6 +10,12 @@
   notice.hidden = true;
   document.body.append(notice);
   let noticeTimer;
+  async function readResponse(response) {
+    if (!(response.headers.get('Content-Type') || '').includes('application/json')) {
+      throw new Error(T('Nie zapisano. Sprawdź wynik, godziny lub sesję logowania.'));
+    }
+    return response.json();
+  }
   function inform(message, error = false) {
     clearTimeout(noticeTimer);
     notice.textContent = message;
@@ -42,8 +48,15 @@
     form.setAttribute('aria-busy', 'true');
     inform(T('Zapisywanie…'));
     try {
-      const response = await fetch(action.href, {method: 'POST', body: data, headers: {'X-Tournament-Action':'1'}});
-      const result = await response.json();
+      // Pages stay open for hours during tournaments; signed CSRF tokens expire.
+      // Renew before the POST, preserving the captured scores and avoiding replay.
+      const tokenResponse = await fetch('/language/csrf', {cache:'no-store', credentials:'same-origin'});
+      const fresh = await readResponse(tokenResponse);
+      if (!tokenResponse.ok || !fresh.csrf_token) throw new Error(T('Nie zapisano. Sprawdź wynik, godziny lub sesję logowania.'));
+      window.updateCsrfToken?.(fresh.csrf_token);
+      data.set('csrf_token', fresh.csrf_token);
+      const response = await fetch(action.href, {method: 'POST', body: data, credentials:'same-origin', headers: {'X-Tournament-Action':'1', 'X-CSRFToken':fresh.csrf_token}});
+      const result = await readResponse(response);
       if (!response.ok || !result.ok) throw new Error((result.messages || []).join(' ') || T('Nie zapisano. Sprawdź wynik, godziny lub sesję logowania.'));
       dirtyForms.delete(form);
       await window.TournamentEvents.refresh({submitted:form});

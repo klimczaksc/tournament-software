@@ -84,6 +84,8 @@ def configure_i18n(app,db,Tournament,Match,Phase,settings_for,save_settings):
         description=translate(error.description)
         if description==error.description and description not in CATALOG and language()!='en':
             description=translate('The request could not be completed. Check the data or contact the organiser.')
+        if request.headers.get('X-Tournament-Action')=='1':
+            return jsonify(ok=False,messages=[description]),error.code
         return render_template('error.html',error=error,description=description),error.code
 
     @app.route('/ui/catalog.js')

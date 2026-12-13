@@ -4,7 +4,7 @@ function card(id,text='0:0',extra=''){return `<article data-event-key="match:${i
 async function setup(t,publicMode=false,monitor=false){
  const dom=new JSDOM(`<div id="tournament-events" data-url="/updates/token" data-public="${publicMode?'1':'0'}"></div><div id="refresh-status"></div><section id="matches"><div class="section-body">${card(1)}${card(2)}</div></section><div data-event-list="next"></div><details id="more-upcoming"><summary></summary><div data-event-list="more"></div></details><details id="results"><summary></summary><div data-event-list="completed"></div></details>`,{url:'https://tournament.test/t/token',runScripts:'outside-only',pretendToBeVisual:true});
  t.after(()=>dom.window.close());const w=dom.window;w.setInterval=()=>{};w.scrollTo=()=>{};let patch=null;const urls=[];
- w.fetch=async url=>{urls.push(url);return patch?{ok:true,status:200,json:async()=>patch}:{status:304};};
+ w.fetch=async url=>{urls.push(url);return patch?{ok:true,status:200,headers:{get:()=> 'application/json'},json:async()=>patch}:{status:304};};
  if(monitor){w.document.documentElement.classList.add('monitor-mode');const target=w.document.querySelector('[data-event-list=next]');w.document.querySelectorAll('#matches article').forEach(card=>target.append(card));}
  const intervals={};w.setInterval=(fn,delay)=>{intervals[delay]=fn;};
  w.eval(code);await tick();return {w,urls,intervals,set:p=>patch=p};
@@ -69,4 +69,11 @@ test('Admin moves finished cards into a collapsed section, keeps drafts and rest
  w.document.getElementById('completed-matches').open=true;
  set({cursor:'admin-clear',entities:{'match:1':card(1,'0:0')},removed:[],layout:{upcoming:['match:1','match:2'],completed:[]}});await w.TournamentEvents.refresh();
  assert.equal(one.parentElement.dataset.eventList,'admin-upcoming');assert.equal(pending.firstElementChild,one);assert.equal(w.document.getElementById('completed-matches').open,true);assert.equal(w.document.querySelector('[data-admin-completed-count]').textContent,'0');assert.equal(draft.value,'12:34');
+});
+
+test('An HTML login page during live updates reports a readable error and keeps cards',async t=>{
+ const {w}=await setup(t);const html=w.document.querySelector('#matches').innerHTML;
+ w.fetch=async()=>({ok:true,status:200,headers:{get:()=> 'text/html'},json:async()=>{throw new Error('Unexpected token <');}});
+ await assert.rejects(w.TournamentEvents.refresh(),/Brak aktualizacji/);
+ assert.equal(w.document.querySelector('#matches').innerHTML,html);assert.doesNotMatch(w.document.getElementById('refresh-status').textContent,/Unexpected token/);
 });
