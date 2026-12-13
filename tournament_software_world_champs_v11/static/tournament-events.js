@@ -9,7 +9,8 @@
  const dirty=new WeakSet();let submitted=null;
  document.addEventListener('input',e=>{if(e.target.form)dirty.add(e.target.form);});
  document.addEventListener('change',e=>{if(e.target.form)dirty.add(e.target.form);});
- const isResultForm=form=>/\/match\/\d+\/result$/.test(new URL(form.action).pathname);
+ // A control named "action" shadows form.action in browsers.
+ const isResultForm=form=>/\/match\/\d+\/result$/.test(new URL(form.getAttribute('action')||'',document.baseURI).pathname);
  const received=document.createElement('div');received.className='tournament-result-notice';received.setAttribute('role','status');received.hidden=true;document.body.append(received);let receivedTimer;
  function announce(results){if(!results.length||source.dataset.public==='1')return;clearTimeout(receivedTimer);received.textContent=results.length===1?results[0]:T('Odebrano i zapisano wyniki ')+results.length+T(' meczów.');received.hidden=false;receivedTimer=setTimeout(()=>{received.hidden=true;},6500);}
  const find=key=>[...document.querySelectorAll('[data-event-key]')].find(el=>el.dataset.eventKey===key);

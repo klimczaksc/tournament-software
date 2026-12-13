@@ -27,7 +27,10 @@
   document.addEventListener('submit', async e => {
     if(e.defaultPrevented)return;
     const form = e.target;
-    if (!form.matches('#matches form, #completed-matches form, #timetable form, #referees form, #appearance-form, #phase-rules-form') || !/\/(?:match\/\d+\/(?:result|timing|referee-assignment|referee-reset)|tournament\/\d+\/(?:schedule|timetable|breaks|referees|appearance|rules))$/.test(new URL(form.action).pathname)) return;
+    if (!form.matches('#matches form, #completed-matches form, #timetable form, #referees form, #appearance-form, #phase-rules-form')) return;
+    // Read the attribute: Start now has a button named "action", which shadows form.action.
+    const action = new URL(form.getAttribute('action') || '', document.baseURI);
+    if (!/\/(?:match\/\d+\/(?:result|timing|referee-assignment|referee-reset)|tournament\/\d+\/(?:schedule|timetable|breaks|referees|appearance|rules))$/.test(action.pathname)) return;
     e.preventDefault();
     if (saving) { inform(T('Trwa zapisywanie poprzedniego meczu. Poczekaj chwilę.')); return; }
     saving = true;
@@ -39,7 +42,7 @@
     form.setAttribute('aria-busy', 'true');
     inform(T('Zapisywanie…'));
     try {
-      const response = await fetch(form.action, {method: 'POST', body: data, headers: {'X-Tournament-Action':'1'}});
+      const response = await fetch(action.href, {method: 'POST', body: data, headers: {'X-Tournament-Action':'1'}});
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error((result.messages || []).join(' ') || T('Nie zapisano. Sprawdź wynik, godziny lub sesję logowania.'));
       dirtyForms.delete(form);
