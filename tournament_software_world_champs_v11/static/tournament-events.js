@@ -30,7 +30,17 @@
   while(old.childNodes.length>incoming.length)old.lastChild.remove();
  }
  function lists(layout){
-  if(!layout||source.dataset.public!=='1')return;
+  if(!layout)return;
+  if(source.dataset.public!=='1'){
+   for(const [name,keys] of [['admin-upcoming',layout.upcoming],['admin-completed',layout.completed]]){
+    const target=document.querySelector('[data-event-list="'+name+'"]');if(!target)continue;
+    target.querySelectorAll(':scope > p').forEach(p=>p.remove());
+    keys.forEach((key,i)=>{const card=find(key);if(card&&target.children[i]!==card)target.insertBefore(card,target.children[i]||null);});
+    if(!keys.length){const p=document.createElement('p');p.textContent=T(name==='admin-upcoming'?'Brak nadchodzących meczów.':'Nie ma jeszcze wyników.');target.append(p);}
+   }
+   const count=document.querySelector('[data-admin-completed-count]');if(count)count.textContent=layout.completed.length;
+   return;
+  }
   lastLayout=layout;
   let upcoming=[...layout.upcoming];
   if(monitor){
@@ -52,7 +62,8 @@
   const results=document.querySelector('#results > summary');if(results)results.textContent=T('Wyniki meczów (')+layout.completed.length+')';
  }
  function apply(patch){
-  const visible=[...document.querySelectorAll('[data-event-key^="match:"]')].find(el=>{const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;});
+  const leaving=source.dataset.public!=='1'?new Set(patch.layout?.completed||[]):new Set();
+  const visible=[...document.querySelectorAll('[data-event-key^="match:"]')].find(el=>{const r=el.getBoundingClientRect();return !leaving.has(el.dataset.eventKey)&&r.bottom>0&&r.top<innerHeight;});
   const anchor=visible?.dataset.eventKey,top=visible?.getBoundingClientRect().top;
   const y=window.scrollY,x=window.scrollX,root=document.documentElement;
   const behavior=root.style.scrollBehavior,anchoring=root.style.overflowAnchor;
@@ -76,7 +87,7 @@
      old.querySelectorAll('details').forEach((d,i)=>{if(i<opened.length)d.open=opened[i];});
      drafts.forEach(draft=>{const target=[...old.querySelectorAll('form')].find(f=>f.getAttribute('action')===draft.action&&draft.fields.every(field=>f.elements.namedItem(field.name)));if(!target)return;draft.fields.forEach(field=>{const el=target.elements.namedItem(field.name);if(el.disabled)return;el.value=field.value;if(el.type==='checkbox'||el.type==='radio')el.checked=field.checked;if(field.focused)el.focus({preventScroll:true});});dirty.add(target);});
     }
-    else if(key.startsWith('match:')){document.querySelector(source.dataset.public==='1'?'[data-event-list="more"]':'#matches .section-body')?.append(fresh);}
+    else if(key.startsWith('match:')){document.querySelector(source.dataset.public==='1'?'[data-event-list="more"]':'[data-event-list="admin-upcoming"], #matches .section-body')?.append(fresh);}
    }
    const languageNode=find('language');if(languageNode)window.TournamentI18n?.setLanguage(languageNode.dataset.language);
    lists(patch.layout);

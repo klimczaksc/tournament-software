@@ -51,10 +51,9 @@ def configure_event_updates(app, db, Tournament, settings_for, tournament_view):
         g.public_view=public and request.endpoint=='public_event_updates'
         parser=Entities();parser.feed(tournament_view(t.id))
         layout={'upcoming':[],'completed':[]}
-        if public:
-            for key,attrs in parser.metadata.items():
-                if key.startswith('match:'):
-                    layout['completed' if attrs.get('data-event-complete')=='1' else 'upcoming'].append(key)
+        for key,attrs in parser.metadata.items():
+            if key.startswith('match:'):
+                layout['completed' if attrs.get('data-event-complete')=='1' else 'upcoming'].append(key)
         entity_hashes={}
         for key,value in parser.entities.items():
             if key in ('tree-shell','group-shell'):

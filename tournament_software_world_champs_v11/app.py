@@ -2616,6 +2616,7 @@ def update_knockout_pairing(tournament_id):
         candidate.winner_id = None
         candidate.loser_id = None
         cmeta.pop('user_result_entered', None)
+        cmeta.pop('result_source', None)
         cmeta.pop('actual_start', None)
         cmeta.pop('actual_end', None)
         set_meta(candidate, cmeta)
@@ -2641,7 +2642,7 @@ def update_knockout_pairing(tournament_id):
     return redirect(url_for('tournament_view', tournament_id=t.id) + '#knockout-pairing')
 
 
-def save_match_sets(m, sets):
+def save_match_sets(m, sets, result_source='admin'):
     p1_sets = sum(1 for a, b in sets if a > b)
     p2_sets = sum(1 for a, b in sets if b > a)
     winner_side = 1 if p1_sets > p2_sets else (2 if p2_sets > p1_sets else None)
@@ -2657,8 +2658,10 @@ def save_match_sets(m, sets):
         result_meta.pop('actual_end', None)
     if sets:
         result_meta['user_result_entered'] = True
+        result_meta['result_source'] = result_source
     else:
         result_meta.pop('user_result_entered', None)
+        result_meta.pop('result_source', None)
     set_meta(m, result_meta)
     if winner_side == 1:
         m.winner_id = m.player1_id
@@ -2787,6 +2790,7 @@ def update_round_pairing(tournament_id):
         dm.winner_id = None
         dm.loser_id = None
         dmeta.pop('user_result_entered', None)
+        dmeta.pop('result_source', None)
         dmeta.pop('actual_start', None)
         dmeta.pop('actual_end', None)
         set_meta(dm, dmeta)
@@ -3017,7 +3021,7 @@ def timetable_for(t, matches, now=None):
 
 
 from referees import configure_referees
-referee_services = configure_referees(app, db, Tournament, Match, settings_for, save_settings_dict, meta_for, set_meta, group_stage_complete, save_match_sets, timetable_for)
+referee_services = configure_referees(app, db, Tournament, Match, settings_for, save_settings_dict, meta_for, set_meta, group_stage_complete, lambda m, sets: save_match_sets(m, sets, result_source='referee'), timetable_for)
 
 app.extensions['referee_services']=referee_services
 

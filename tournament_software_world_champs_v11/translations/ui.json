@@ -3772,5 +3772,23 @@
     "en": "Rules for all phases saved.",
     "de": "Regeln für alle Phasen gespeichert.",
     "fr": "Règles de toutes les phases enregistrées."
+  },
+  "Mecze rozegrane": {
+    "pl": "Mecze rozegrane",
+    "en": "Completed matches",
+    "de": "Abgeschlossene Spiele",
+    "fr": "Matchs terminés"
+  },
+  "Wynik ręczny · bez sędziego": {
+    "pl": "Wynik ręczny · bez sędziego",
+    "en": "Manual result · no referee",
+    "de": "Manuelles Ergebnis · ohne Schiedsrichter",
+    "fr": "Résultat manuel · sans arbitre"
+  },
+  "Wynik wpisany ręcznie": {
+    "pl": "Wynik wpisany ręcznie",
+    "en": "Result entered manually",
+    "de": "Ergebnis manuell eingetragen",
+    "fr": "Résultat saisi manuellement"
   }
 }

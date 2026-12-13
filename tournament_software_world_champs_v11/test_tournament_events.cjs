@@ -56,3 +56,17 @@ test('TV retains a confirmed result in its slot for 120 seconds and never scroll
  set({...initial,cursor:'tv3',layout:{upcoming:['match:2'],completed:['match:1']}});await w.TournamentEvents.refresh();
  assert.equal(one.parentElement.dataset.eventList,'completed');assert.ok(scrolls.every(position=>position.top===90));
 });
+
+test('Admin moves finished cards into a collapsed section, keeps drafts and restores cleared matches',async t=>{
+ const {w,set}=await setup(t);const pending=w.document.querySelector('#matches .section-body');pending.dataset.eventList='admin-upcoming';
+ w.document.body.insertAdjacentHTML('beforeend','<details id="completed-matches"><summary>Completed (<span data-admin-completed-count>0</span>)</summary><div data-event-list="admin-completed"><p>Empty</p></div></details>');
+ const one=w.document.querySelector('[data-event-key="match:1"]'),two=w.document.querySelector('[data-event-key="match:2"]'),draft=two.querySelector('input');
+ draft.value='12:34';draft.dispatchEvent(new w.Event('input',{bubbles:true}));
+ one.getBoundingClientRect=()=>({top:20,bottom:200,height:180});two.getBoundingClientRect=()=>({top:200,bottom:380,height:180});Object.defineProperty(w,'scrollY',{value:90});const scrolls=[];w.scrollTo=p=>scrolls.push(p);
+ set({cursor:'admin-finish',entities:{'match:1':card(1,'3:0').replace('<article ','<article data-event-complete="1" ')},removed:[],layout:{upcoming:['match:2'],completed:['match:1']}});await w.TournamentEvents.refresh();
+ assert.equal(w.document.querySelector('[data-event-key="match:1"]'),one);assert.equal(one.parentElement.dataset.eventList,'admin-completed');
+ assert.equal(w.document.getElementById('completed-matches').open,false);assert.equal(w.document.querySelector('[data-admin-completed-count]').textContent,'1');assert.equal(draft.value,'12:34');assert.ok(scrolls.every(p=>p.top===90));
+ w.document.getElementById('completed-matches').open=true;
+ set({cursor:'admin-clear',entities:{'match:1':card(1,'0:0')},removed:[],layout:{upcoming:['match:1','match:2'],completed:[]}});await w.TournamentEvents.refresh();
+ assert.equal(one.parentElement.dataset.eventList,'admin-upcoming');assert.equal(pending.firstElementChild,one);assert.equal(w.document.getElementById('completed-matches').open,true);assert.equal(w.document.querySelector('[data-admin-completed-count]').textContent,'0');assert.equal(draft.value,'12:34');
+});
